@@ -28,50 +28,71 @@ class AdMobAdsService implements AdsService {
 
   final InterstitialGate _gate = InterstitialGate();
   InterstitialAd? _loadedAd;
+  bool _isLoading = false;
 
   @override
   Future<void> initialize() async {
-    // UMP consent (required for EEA/UK). Failures are non-fatal:
-    // the game stays playable, ads simply may not serve.
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
-      () => ConsentForm.loadAndShowConsentFormIfRequired((_) {}),
-      (_) {},
-    );
-    await MobileAds.instance.initialize();
-    _load();
+    try {
+      // UMP consent (required for EEA/UK). Failures are non-fatal:
+      // the game stays playable, ads simply may not serve.
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () => ConsentForm.loadAndShowConsentFormIfRequired((_) {}),
+        (_) {},
+      );
+      await MobileAds.instance.initialize();
+      _load();
+    } catch (_) {
+      // Ads must never break gameplay.
+    }
   }
 
   void _load() {
-    InterstitialAd.load(
-      adUnitId: _interstitialUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => _loadedAd = ad,
-        onAdFailedToLoad: (_) => _loadedAd = null,
-      ),
-    );
+    if (_isLoading) return;
+    _isLoading = true;
+    try {
+      InterstitialAd.load(
+        adUnitId: _interstitialUnitId,
+        request: const AdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: (ad) {
+            _isLoading = false;
+            _loadedAd = ad;
+          },
+          onAdFailedToLoad: (_) {
+            _isLoading = false;
+            _loadedAd = null;
+          },
+        ),
+      );
+    } catch (_) {
+      _isLoading = false;
+    }
   }
 
   @override
   void onGameCompleted() {
-    if (!_gate.registerCompletedGame()) return;
-    final ad = _loadedAd;
-    if (ad == null) {
-      _load(); // nothing ready (e.g. offline) — skip silently, retry load
-      return;
+    try {
+      if (!_gate.registerCompletedGame()) return;
+      final ad = _loadedAd;
+      if (ad == null) {
+        _load(); // nothing ready (e.g. offline) — skip silently, retry load
+        return;
+      }
+      _loadedAd = null;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _load();
+        },
+        onAdFailedToShowFullScreenContent: (ad, _) {
+          ad.dispose();
+          _load();
+        },
+      );
+      ad.show();
+    } catch (_) {
+      // Ads must never break gameplay.
     }
-    _loadedAd = null;
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        _load();
-      },
-      onAdFailedToShowFullScreenContent: (ad, _) {
-        ad.dispose();
-        _load();
-      },
-    );
-    ad.show();
   }
 }

@@ -1,4 +1,4 @@
-/// Pure Dart AI strategies. No Flutter imports.
+// Pure Dart AI strategies. No Flutter imports.
 import 'dart:math';
 
 import 'board.dart';
