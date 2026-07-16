@@ -1598,6 +1598,11 @@ void main() {
     await tester.pumpWidget(harness(noTimerSettings(), NoopAdsService()));
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
+    // Reset the widget tree so the second pump builds a fresh GameScreen
+    // state (identical structure would otherwise reuse the old State and
+    // keep the first controller's null moveTimeLimit).
+    await tester.pumpWidget(const SizedBox());
+
     final timed = SettingsService(); // default 10 s
     await tester.pumpWidget(harness(timed, NoopAdsService()));
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
