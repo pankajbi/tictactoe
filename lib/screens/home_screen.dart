@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../logic/game_controller.dart';
+import 'game_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -23,7 +26,12 @@ class HomeScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: 48),
             FilledButton(
-              onPressed: () {}, // wired to GameScreen in Task 9
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GameScreen(mode: GameMode.single),
+                ),
+              ),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 child: Text('Single Player'),
@@ -31,7 +39,12 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             FilledButton.tonal(
-              onPressed: () {}, // wired to GameScreen in Task 9
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GameScreen(mode: GameMode.two),
+                ),
+              ),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 child: Text('Two Players'),
