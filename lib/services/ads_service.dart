@@ -7,6 +7,10 @@ abstract class AdsService {
 
   /// Call once per completed game. May show an interstitial (every 3rd game).
   void onGameCompleted();
+
+  /// Call on the rematch/home transition; shows the interstitial if the gate
+  /// opened at the last completed game.
+  void showPendingInterstitial();
 }
 
 /// Used in tests and anywhere ads must be inert.
@@ -16,6 +20,9 @@ class NoopAdsService implements AdsService {
 
   @override
   void onGameCompleted() {}
+
+  @override
+  void showPendingInterstitial() {}
 }
 
 class AdMobAdsService implements AdsService {
@@ -29,6 +36,7 @@ class AdMobAdsService implements AdsService {
   final InterstitialGate _gate = InterstitialGate();
   InterstitialAd? _loadedAd;
   bool _isLoading = false;
+  bool _showPending = false;
 
   @override
   Future<void> initialize() async {
@@ -73,7 +81,17 @@ class AdMobAdsService implements AdsService {
   @override
   void onGameCompleted() {
     try {
-      if (!_gate.registerCompletedGame()) return;
+      _showPending = _gate.registerCompletedGame() || _showPending;
+    } catch (_) {
+      // Ads must never break gameplay.
+    }
+  }
+
+  @override
+  void showPendingInterstitial() {
+    if (!_showPending) return;
+    _showPending = false;
+    try {
       final ad = _loadedAd;
       if (ad == null) {
         _load(); // nothing ready (e.g. offline) — skip silently, retry load

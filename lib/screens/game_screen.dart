@@ -55,7 +55,12 @@ class _GameScreenState extends State<GameScreen>
         _lastStatus == GameStatus.playing) {
       _lastStatus = controller.status;
       final audio = context.read<AudioService>();
-      controller.status == GameStatus.won ? audio.win() : audio.draw();
+      final humanLost = widget.mode == GameMode.single &&
+          controller.status == GameStatus.won &&
+          controller.roundWinner == Player.p2;
+      controller.status == GameStatus.won && !humanLost
+          ? audio.win()
+          : audio.draw();
       context.read<AdsService>().onGameCompleted();
       _showResultDialog();
     } else if (controller.status == GameStatus.playing) {
@@ -68,6 +73,13 @@ class _GameScreenState extends State<GameScreen>
       return p == Player.p1 ? 'You' : 'AI';
     }
     return p == Player.p1 ? 'Player 1' : 'Player 2';
+  }
+
+  String _turnLabel(Player p) {
+    if (widget.mode == GameMode.single) {
+      return p == Player.p1 ? 'Your turn' : "AI's turn";
+    }
+    return "${_playerName(p)}'s turn";
   }
 
   String _resultTitle() {
@@ -83,24 +95,29 @@ class _GameScreenState extends State<GameScreen>
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_resultTitle()),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              Navigator.pop(context); // back to home
-            },
-            child: const Text('Home'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              controller.rematch();
-            },
-            child: const Text('Rematch'),
-          ),
-        ],
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(_resultTitle()),
+          actions: [
+            TextButton(
+              onPressed: () {
+                context.read<AdsService>().showPendingInterstitial();
+                Navigator.pop(dialogContext);
+                Navigator.pop(context); // back to home
+              },
+              child: const Text('Home'),
+            ),
+            FilledButton(
+              onPressed: () {
+                context.read<AdsService>().showPendingInterstitial();
+                Navigator.pop(dialogContext);
+                controller.rematch();
+              },
+              child: const Text('Rematch'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -142,7 +159,7 @@ class _GameScreenState extends State<GameScreen>
                   const SizedBox(height: 16),
                   Text(
                     controller.status == GameStatus.playing
-                        ? "${_playerName(controller.currentPlayer)}'s turn "
+                        ? '${_turnLabel(controller.currentPlayer)} '
                             '(${controller.markOf(controller.currentPlayer).name.toUpperCase()})'
                         : _resultTitle(),
                     style: Theme.of(context).textTheme.titleMedium,

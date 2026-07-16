@@ -19,8 +19,11 @@ class FakeAudioService extends AudioService {
 
 class CountingAdsService extends NoopAdsService {
   int completedGames = 0;
+  int pendingShows = 0;
   @override
   void onGameCompleted() => completedGames++;
+  @override
+  void showPendingInterstitial() => pendingShows++;
 }
 
 Widget harness(SettingsService settings, AdsService ads) {
@@ -66,7 +69,8 @@ void main() {
 
   testWidgets('rematch clears the board and updates score strip',
       (tester) async {
-    await tester.pumpWidget(harness(noTimerSettings(), NoopAdsService()));
+    final ads = CountingAdsService();
+    await tester.pumpWidget(harness(noTimerSettings(), ads));
     for (final i in [0, 3, 1, 4, 2]) {
       await tester.tap(find.byKey(Key('cell-$i')));
       await tester.pump();
@@ -76,6 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('X'), findsNothing); // board cleared
     expect(find.text('1'), findsOneWidget); // P1 win tallied
+    expect(ads.pendingShows, 1);
   });
 
   testWidgets('timer bar visible when timer on, absent when off',

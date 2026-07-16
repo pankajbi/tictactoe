@@ -1,5 +1,5 @@
 name: tictactoe
-description: "A new Flutter project."
+description: "Classic Tic Tac Toe for Android - offline, single or two player."
 publish_to: 'none'
 version: 0.1.0+1
 
